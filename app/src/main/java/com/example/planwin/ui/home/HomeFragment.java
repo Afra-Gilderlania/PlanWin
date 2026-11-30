@@ -202,19 +202,20 @@ public class HomeFragment extends Fragment {
 
         if (rendas != null) {
             for (Renda renda : rendas) {
-                if (renda.getValor() != null && renda.getData() != null) {
-                    YearMonth mesRenda = null;
-                    Object dataObj = renda.getData();
 
-                    if (dataObj instanceof YearMonth) {
-                        mesRenda = (YearMonth) dataObj;
-                    } else if (dataObj instanceof LocalDate) {
-                        mesRenda = YearMonth.from((LocalDate) dataObj);
-                    }
+                if (renda.getValor() == null) {
+                    continue;
+                }
 
-                    if (mesRenda != null && mesRenda.equals(mesAtual)) {
-                        totalRendas = totalRendas.add(renda.getValor());
-                    }
+                boolean rendaFixa =
+                        "Fixa".equalsIgnoreCase(renda.getTipo());
+
+                boolean rendaDoMes =
+                        renda.getData() != null
+                                && renda.getData().equals(mesAtual);
+
+                if (rendaFixa || rendaDoMes) {
+                    totalRendas = totalRendas.add(renda.getValor());
                 }
             }
         }
@@ -227,23 +228,38 @@ public class HomeFragment extends Fragment {
                     continue;
                 }
 
-                LocalDate dataLancamento = conta.getDataDeLancamento();
+                LocalDate dataLancamento =
+                        conta.getDataDeLancamento();
 
-                boolean lancadaNesteMes =
-                        dataLancamento != null
-                                && YearMonth.from(dataLancamento).equals(mesAtual);
-
-                if (lancadaNesteMes) {
-                    totalDespesas = totalDespesas.add(conta.getValor());
+                if (dataLancamento == null) {
+                    continue;
                 }
 
-                StatusPagamento status = conta.getStatusPagamentoEfetivo();
+                boolean contaFixa =
+                        "Fixa".equalsIgnoreCase(conta.getTipo());
+
+                boolean contaDoMes =
+                        YearMonth.from(dataLancamento).equals(mesAtual);
+
+                boolean contaAtivaNoMes =
+                        contaFixa
+                                ? !YearMonth.from(dataLancamento).isAfter(mesAtual)
+                                : contaDoMes;
+
+                if (!contaAtivaNoMes) {
+                    continue;
+                }
+
+                totalDespesas = totalDespesas.add(conta.getValor());
+
+                StatusPagamento status =
+                        conta.getStatusPagamentoEfetivo();
 
                 if (status == StatusPagamento.PAGA) {
-                    if (lancadaNesteMes) {
-                        totalPagas = totalPagas.add(conta.getValor());
-                        quantidadePagas++;
-                    }
+
+                    totalPagas = totalPagas.add(conta.getValor());
+                    quantidadePagas++;
+
                 } else if (status == StatusPagamento.ATRASADA) {
                     totalAtrasadas = totalAtrasadas.add(conta.getValor());
                     quantidadeAtrasadas++;

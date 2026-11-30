@@ -30,6 +30,9 @@ import com.example.planwin.service.ServiceConta;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -45,6 +48,7 @@ public class ContasFragment extends Fragment {
     private LinearLayout listaContasContainer;
     private TextView textQuantidadeContas;
     private TextView textEstadoContas;
+    private EditText edtPesquisarConta;
 
     private final DateTimeFormatter formatoData =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -81,6 +85,26 @@ public class ContasFragment extends Fragment {
 
         textEstadoContas =
                 view.findViewById(R.id.textEstadoContas);
+        /// PESQUISA CONTAS
+        edtPesquisarConta =
+                view.findViewById(R.id.edtPesquisarConta);
+
+        edtPesquisarConta.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s, int start, int before, int count) {
+                carregarContas();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         Usuario usuario = new Usuario(
                 1,
@@ -326,32 +350,55 @@ public class ContasFragment extends Fragment {
     }
 
     private void carregarContas() {
-        listaContasContainer.removeAllViews();
+        private void carregarContas() {
+            listaContasContainer.removeAllViews();
 
-        List<Conta> contas = serviceConta.listarContas();
+            List<Conta> todasContas = serviceConta.listarContas();
 
-        textQuantidadeContas.setText(
-                contas.size()
-                        + (contas.size() == 1
-                        ? " conta cadastrada"
-                        : " contas cadastradas")
-        );
+            String pesquisa = edtPesquisarConta == null
+                    ? ""
+                    : edtPesquisarConta.getText().toString().trim()
+                    .toLowerCase(Locale.ROOT);
 
-        if (contas.isEmpty()) {
-            textEstadoContas.setVisibility(View.VISIBLE);
-            textEstadoContas.setText(
-                    "Você ainda não cadastrou contas.\n"
-                            + "Toque em Nova conta para começar."
+            List<Conta> contasFiltradas = new ArrayList<>();
+
+            for (Conta conta : todasContas) {
+                String nome = conta.getNome() == null
+                        ? ""
+                        : conta.getNome().toLowerCase(Locale.ROOT);
+
+                String categoria = conta.getCategoria() == null
+                        ? ""
+                        : conta.getCategoria().toLowerCase(Locale.ROOT);
+
+                if (nome.contains(pesquisa) || categoria.contains(pesquisa)) {
+                    contasFiltradas.add(conta);
+                }
+            }
+
+            textQuantidadeContas.setText(
+                    contasFiltradas.size()
+                            + (contasFiltradas.size() == 1
+                            ? " conta encontrada"
+                            : " contas encontradas")
             );
-            return;
-        }
 
-        textEstadoContas.setVisibility(View.GONE);
+            if (contasFiltradas.isEmpty()) {
+                textEstadoContas.setVisibility(View.VISIBLE);
 
-        for (Conta conta : contas) {
-            listaContasContainer.addView(criarCartaoConta(conta));
+                textEstadoContas.setText(todasContas.isEmpty()
+                        ? "Você ainda não cadastrou contas.\nToque em Nova conta para começar."
+                        : "Nenhuma conta encontrada para essa pesquisa.");
+
+                return;
+            }
+
+            textEstadoContas.setVisibility(View.GONE);
+
+            for (Conta conta : contasFiltradas) {
+                listaContasContainer.addView(criarCartaoConta(conta));
+            }
         }
-    }
 
     private View criarCartaoConta(Conta conta) {
         Context context = requireContext();

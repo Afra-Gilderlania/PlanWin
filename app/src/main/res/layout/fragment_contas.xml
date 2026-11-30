@@ -79,6 +79,18 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <EditText
+                android:id="@+id/edtPesquisarConta"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="16dp"
+                android:hint="Pesquisar por nome ou categoria"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:singleLine="true"
+                android:inputType="text"
+                android:backgroundTint="?attr/colorPrimary" />
+
         <!-- Container dinâmico das contas -->
         <LinearLayout
             android:id="@+id/listaContasContainer"
