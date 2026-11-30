@@ -31,6 +31,8 @@ import java.time.YearMonth;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 public class RendasFragment extends Fragment {
 
@@ -40,6 +42,7 @@ public class RendasFragment extends Fragment {
     private TextView txtTotalRendas;
     private TextView txtRendasVazio;
     private RecyclerView recyclerRendas;
+    private EditText edtPesquisarRenda;
 
     private final NumberFormat formatoMoeda =
             NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
@@ -60,6 +63,27 @@ public class RendasFragment extends Fragment {
         txtTotalRendas = view.findViewById(R.id.txtTotalRendas);
         txtRendasVazio = view.findViewById(R.id.txtRendasVazio);
         recyclerRendas = view.findViewById(R.id.recyclerRendas);
+        ///teste
+        edtPesquisarRenda =
+                view.findViewById(R.id.edtPesquisarRenda);
+
+        edtPesquisarRenda.addTextChangedListener(new TextWatcher() {
+
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s, int start, int before, int count) {
+                carregarRendas();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         rendaAdapter = new RendaAdapter(
                 new RendaAdapter.OnRendaClickListener() {
@@ -85,22 +109,47 @@ public class RendasFragment extends Fragment {
 
         carregarRendas();
     }
-
-    private void carregarRendas() {
-        List<Renda> rendas = serviceRenda.listarRendas();
-        rendaAdapter.atualizarLista(rendas);
-
-        BigDecimal total = BigDecimal.ZERO;
-        for (Renda renda : rendas) {
-            total = total.add(renda.getValor());
-        }
-
-        txtTotalRendas.setText(formatoMoeda.format(total));
-
-        boolean listaVazia = rendas.isEmpty();
-        txtRendasVazio.setVisibility(listaVazia ? View.VISIBLE : View.GONE);
-        recyclerRendas.setVisibility(listaVazia ? View.GONE : View.VISIBLE);
-    }
+ private void carregarRendas() {
+        List<Renda> todasRendas = serviceRenda.listarRendas();
+        // Calcula o total de todas as rendas cadastradas
+     BigDecimal total = BigDecimal.ZERO;
+     for (Renda renda : todasRendas) {
+         if (renda.getValor() != null) {
+             total = total.add(renda.getValor());}
+     }
+     txtTotalRendas.setText(formatoMoeda.format(total));
+     // Obtém o texto digitado na pesquisa
+     String pesquisa = edtPesquisarRenda.getText()
+             .toString()
+             .trim()
+             .toLowerCase(Locale.ROOT);
+     // Cria uma lista para armazenar os resultados
+     List<Renda> rendasFiltradas = new ArrayList<>();
+     for (Renda renda : todasRendas) {
+         String nome = renda.getNome() == null
+                 ? ""
+                 : renda.getNome().toLowerCase(Locale.ROOT);
+         String categoria = renda.getCategoria() == null
+                 ? ""
+                 : renda.getCategoria().toLowerCase(Locale.ROOT);
+         if (nome.contains(pesquisa) || categoria.contains(pesquisa)) {
+             rendasFiltradas.add(renda);
+         }
+     }
+     // Atualiza a lista exibida
+     rendaAdapter.atualizarLista(rendasFiltradas);
+     boolean nenhumaEncontrada = rendasFiltradas.isEmpty();
+     txtRendasVazio.setVisibility(
+             nenhumaEncontrada ? View.VISIBLE : View.GONE);
+     recyclerRendas.setVisibility(
+             nenhumaEncontrada ? View.GONE : View.VISIBLE);
+     if (todasRendas.isEmpty()) {
+         txtRendasVazio.setText("Nenhuma renda cadastrada ainda.");
+     } else if (nenhumaEncontrada) {
+         txtRendasVazio.setText(
+                 "Nenhuma renda encontrada para essa pesquisa.");
+     }
+ }
 
     private void mostrarFormulario(@Nullable Renda rendaExistente) {
         boolean editando = rendaExistente != null;
