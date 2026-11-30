@@ -295,8 +295,17 @@ public class RendasFragment extends Fragment {
                                 mostrarMensagem("Preencha o nome e o valor.");
                                 return;
                             }
-
-                            BigDecimal valor = new BigDecimal(valorTexto);
+                            BigDecimal valor;
+                            try {
+                                valor = new BigDecimal(valorTexto);
+                            } catch (NumberFormatException e) {
+                                mostrarMensagem("Informe um valor válido.");
+                                return;
+                            }
+                            if (valor.compareTo(BigDecimal.ZERO) <= 0) {
+                                mostrarMensagem("O valor da renda deve ser maior que zero.");
+                                return;
+                            }
                             Integer diaFixo = null;
                             YearMonth data;
 
@@ -306,7 +315,16 @@ public class RendasFragment extends Fragment {
                                     mostrarMensagem("Informe o dia de recebimento.");
                                     return;
                                 }
-                                diaFixo = Integer.parseInt(diaStr);
+                                try {
+                                    diaFixo = Integer.parseInt(diaStr);
+                                } catch (NumberFormatException e) {
+                                    mostrarMensagem("Informe um dia válido.");
+                                    return;
+                                }
+                                if (diaFixo < 1 || diaFixo > 31) {
+                                    mostrarMensagem("O dia deve estar entre 1 e 31.");
+                                    return;
+                                }
                                 data = YearMonth.now();
                             } else {
                                 data = mesSelecionado[0];
